@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Gestión Taller Electrónica - Frontend
 
-## Getting Started
+Aplicación Next.js (App Router) para la gestión de un taller de electrónica: autenticación, panel administrativo, recepción, técnicos y tienda/ventas.
 
-First, run the development server:
+## Requisitos
+- Node.js 18+ (LTS recomendado)
+- npm
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Configuración rápida
+1. Instalar dependencias  
+   `npm install`
+2. Variables de entorno  
+   Copia `env.example` a `.env.local` y ajusta valores.
+   - `NEXT_PUBLIC_API_URL`: URL base del API (ej. `http://localhost:3001`).
+   - El backend debe emitir cookies httpOnly para las sesiones y puede devolver `accessToken` para consumo en cliente.
+3. Ejecutar en desarrollo  
+   `npm run dev`
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Scripts
+- `npm run dev` – desarrollo
+- `npm run build` – build de producción
+- `npm run start` – servidor de producción
+- `npm run lint` – linting
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Arquitectura
+- `app/` páginas y layouts (App Router).
+- `components/` UI y dialogs por dominio (dashboard, recepción, técnico, tienda).
+- `hooks/` hooks de dominio y helpers de UI/error.
+- `services/` llamadas HTTP a la API.
+- `store/` Zustand stores.
+- `lib/env.ts` validación de variables de entorno.
+- `middleware.ts` protección de rutas según sesión.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Autenticación
+- Rutas públicas: `/` y `/auth`.
+- Rutas protegidas: resto del dashboard/recepción/técnico/tienda.
+- El middleware verifica cookie `access_token`; con token en público redirige a `/dashboard`, sin token en privadas redirige a `/auth`.
+- El cliente HTTP (`intance/axios-intance.ts`) agrega `Authorization: Bearer <token>` desde `localStorage` y reintenta con `/auth/refresh` en 401. El backend debe emitir `access_token` como cookie httpOnly y/o `accessToken` en el cuerpo de login/refresh.
 
-## Learn More
+## Flujos principales
+- Login: `services/auth.service` → guarda token si viene en la respuesta y setea usuario en Zustand.
+- Panel admin: CRUD de usuarios y analíticas (`services/admin.services`).
+- Recepción: alta/listado de clientes (`services/reception.services`).
+- Técnico: registro y listado de trabajos (`services/tecnical.services`).
+- Tienda/Ventas: catálogo y ventas (`services/product.services`, `services/ventas.services`).
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Despliegue
+- Ajusta `NEXT_PUBLIC_API_URL` al endpoint público.
+- Revisa `next.config.ts` para headers de seguridad y patrones de imágenes.
+- Recomendado servir detrás de HTTPS para que las cookies httpOnly funcionen correctamente.
